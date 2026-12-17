@@ -1,0 +1,4 @@
+# Ne jamais publier de données personnelles : sauvegardes et exports restent sur le téléphone.
+sauvegarde-*.json
+depenses-*.csv
+*.csv

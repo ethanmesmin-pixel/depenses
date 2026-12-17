@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dépenses</title>
+  <meta name="description" content="Suivi de dépenses personnelles, 100 % local.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'">
+  <meta name="theme-color" content="#f5f5f3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121214" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dépenses">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body data-view="saisie">
+<div id="app">
+  <main>
+    <!-- ============ SAISIE ============ -->
+    <section id="view-saisie" class="view active" aria-label="Saisie">
+      <header class="entry-head">
+        <div>
+          <div class="muted small" id="mt-label">Ce mois-ci</div>
+          <div class="mt-amount" id="mt-amount">0,00 €</div>
+        </div>
+        <div class="right muted small" id="wk-total"></div>
+      </header>
+      <button type="button" id="backup-banner" class="banner" hidden>
+        <span id="backup-banner-text">Pensez à sauvegarder vos données.</span>
+      </button>
+      <div class="amount-display" id="amount-wrap" aria-live="polite">
+        <span id="amount">0</span><span class="cur">€</span>
+      </div>
+      <div class="cat-grid" id="cat-grid" role="group" aria-label="Catégorie"></div>
+      <div class="meta-row">
+        <label class="chip date-chip" id="date-chip">
+          <span aria-hidden="true">📅</span> <span id="date-label">Aujourd'hui</span>
+          <input type="date" id="date-input" aria-label="Date de la dépense">
+        </label>
+        <input type="text" id="note-input" class="note-input" placeholder="Note (facultatif)" maxlength="120" autocomplete="off" enterkeyhint="done">
+      </div>
+      <div class="keypad" id="keypad">
+        <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
+        <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
+        <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
+        <button type="button" data-key=",">,</button><button type="button" data-key="0">0</button>
+        <button type="button" data-key="back" aria-label="Effacer">⌫</button>
+      </div>
+      <button type="button" id="save-btn" class="btn primary big" disabled>Enregistrer</button>
+    </section>
+
+    <!-- ============ HISTORIQUE ============ -->
+    <section id="view-historique" class="view" aria-label="Historique">
+      <header class="page-head"><h1>Historique</h1></header>
+      <div class="filters">
+        <select id="h-month" aria-label="Mois"></select>
+        <select id="h-cat" aria-label="Catégorie"></select>
+        <input type="search" id="h-search" placeholder="Rechercher dans les notes" autocomplete="off" enterkeyhint="search">
+      </div>
+      <div class="muted small h-summary" id="h-summary"></div>
+      <div id="h-list"></div>
+    </section>
+
+    <!-- ============ BILAN ============ -->
+    <section id="view-bilan" class="view" aria-label="Bilan">
+      <header class="page-head month-nav">
+        <button type="button" class="icon-btn" id="b-prev" aria-label="Mois précédent">‹</button>
+        <h1 id="b-month"></h1>
+        <button type="button" class="icon-btn" id="b-next" aria-label="Mois suivant">›</button>
+      </header>
+      <div id="b-content"></div>
+    </section>
+
+    <!-- ============ RÉGLAGES ============ -->
+    <section id="view-reglages" class="view" aria-label="Réglages">
+      <header class="page-head"><h1>Réglages</h1></header>
+
+      <div class="card">
+        <h2>Catégories</h2>
+        <p class="muted small">Les catégories archivées disparaissent de la saisie mais restent dans l'historique.</p>
+        <ul class="cat-list" id="cat-list"></ul>
+        <form class="row add-cat" id="add-cat-form">
+          <input type="text" id="new-cat-emoji" class="emoji-input" placeholder="🙂" maxlength="4" aria-label="Emoji">
+          <input type="text" id="new-cat-name" placeholder="Nouvelle catégorie" maxlength="30" required aria-label="Nom">
+          <button type="submit" class="btn">Ajouter</button>
+        </form>
+        <details class="archived" id="archived-box">
+          <summary>Catégories archivées</summary>
+          <ul class="cat-list" id="cat-archived"></ul>
+        </details>
+      </div>
+
+      <div class="card">
+        <h2>Budgets mensuels</h2>
+        <p class="muted small">Facultatifs. Laissez vide pour ne pas suivre de budget. Alerte à 80 % et 100 %.</p>
+        <div id="budget-form"></div>
+      </div>
+
+      <div class="card">
+        <h2>Dépenses récurrentes</h2>
+        <p class="muted small">Ajoutées automatiquement chaque mois à leur date, à l'ouverture de l'app. Si le jour n'existe pas (ex. 31), le dernier jour du mois est utilisé.</p>
+        <ul class="rec-list" id="rec-list"></ul>
+        <form id="rec-form" class="rec-form">
+          <input type="hidden" id="rec-id">
+          <div class="row">
+            <label class="field grow">Montant (€)<input type="text" id="rec-amount" inputmode="decimal" placeholder="0,00" required autocomplete="off"></label>
+            <label class="field">Jour<select id="rec-day"></select></label>
+          </div>
+          <label class="field">Catégorie<select id="rec-cat"></select></label>
+          <label class="field">Note<input type="text" id="rec-note" placeholder="Ex. Loyer" maxlength="120" autocomplete="off"></label>
+          <label class="field" id="rec-start-field">À partir du<input type="date" id="rec-start" required></label>
+          <div class="row">
+            <button type="button" class="btn ghost" id="rec-cancel" hidden>Annuler</button>
+            <button type="submit" class="btn primary grow" id="rec-submit">Ajouter la récurrence</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Données</h2>
+        <p class="muted small" id="backup-info"></p>
+        <div class="stack">
+          <button type="button" class="btn primary" id="btn-backup">Sauvegarder (fichier JSON)</button>
+          <label class="btn file-btn">Restaurer une sauvegarde…<input type="file" id="restore-input" accept="application/json,.json"></label>
+          <button type="button" class="btn" id="btn-csv">Exporter en CSV (Excel)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>À propos</h2>
+        <p class="small">Vos données restent uniquement sur ce téléphone. Aucun compte, aucun serveur, aucun traceur.</p>
+        <p class="muted small" id="storage-info"></p>
+        <p class="muted small" id="version-info"></p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Navigation">
+    <button type="button" data-view="saisie" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Saisie</span></button>
+    <button type="button" data-view="historique">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Historique</span></button>
+    <button type="button" data-view="bilan">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>Bilan</span></button>
+    <button type="button" data-view="reglages">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span>Réglages</span></button>
+  </nav>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="edit-dialog" aria-labelledby="edit-title">
+    <form method="dialog" id="edit-form">
+      <h2 id="edit-title">Modifier la dépense</h2>
+      <label class="field">Montant (€)<input type="text" id="e-amount" inputmode="decimal" required autocomplete="off"></label>
+      <label class="field">Catégorie<select id="e-cat"></select></label>
+      <label class="field">Date<input type="date" id="e-date" required></label>
+      <label class="field">Note<input type="text" id="e-note" maxlength="120" autocomplete="off"></label>
+      <p class="error small" id="e-error" hidden></p>
+      <div class="row">
+        <button type="button" class="btn danger" id="e-delete">Supprimer</button>
+        <span class="grow"></span>
+        <button type="button" class="btn ghost" id="e-cancel">Fermer</button>
+        <button type="submit" class="btn primary" id="e-save">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+</div>
+<script src="js/core.js"></script>
+<script src="js/db.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
