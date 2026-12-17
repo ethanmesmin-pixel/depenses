@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tests – Dépenses</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; }
+  .ok { color: #1f8a4c; } .ko { color: #c62828; font-weight: 700; }
+  #sum { font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div id="sum">Tests en cours…</div>
+<ol id="out"></ol>
+<script>self.DEPENSES_DB_NAME = 'depenses-tests'; /* base séparée : ne touche jamais vos vraies données */</script>
+<script src="../js/core.js"></script>
+<script src="../js/db.js"></script>
+<script src="tests.js"></script>
+</body>
+</html>
